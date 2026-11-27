@@ -12,6 +12,6 @@ Status: approved, TLS exercised; live navigation-negative checks outstanding. Da
 
 **Validation evidence.** Normal PowerShell HTTPS, Chrome with ignoreHTTPSErrors=false, and WebView2 all loaded the local host. Integration tests reject missing CSRF, unauthorized requests, foreign origins and wrong hosts. Bridge tests reject unknown, malformed and untrusted-origin payloads.
 
-**Remaining risks.** Rule tests are not live WebView2 exploit tests. Actual blocked navigation/download/frame scenarios remain owner verification. The certificate is a development provision, not a distribution design.
+**Updated evidence (2026-11-28).** Controlled actual-WebView2 navigation, popup, frame, foreign-message and cookie checks passed after adding a request-level same-origin guard. Navigation cancellation alone had allowed a controlled HTTP request. See [final acceptance](../milestones/m1a-final-acceptance.md) for exact probe boundaries and limitations. These are not exhaustive exploit tests; download/permission guards remain primarily implementation evidence. The certificate is a development provision, not a distribution design.
 
 **Fallback conditions.** Missing trust blocks secure integration; no security bypass is permitted. Production certificate lifecycle must be designed before distribution.

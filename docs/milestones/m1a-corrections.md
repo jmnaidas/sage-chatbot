@@ -1,5 +1,7 @@
 # M1A Desktop Corrections and Visual Foundation — consolidated report
 
+> Current acceptance reconciliation (2026-11-28): see [M1A final acceptance](m1a-final-acceptance.md). Owner evidence is 24 PASS / 0 FAIL / 1 initially unconfirmed. The matrix below is reconciled; other dated observations remain historical. Owner subsequently approved A12 deferral and A30 temporary deviation through M6: **M1A — CLOSED WITH APPROVED EXCEPTIONS**. See [official closure](m1a-closure.md). Prior BLOCKED statements below are historical recommendations, superseded by that decision.
+
 Date: **2026-11-27, Asia/Manila**. Scope: the bounded owner correction package only. This report supersedes the initial acceptance matrix while preserving its historical evidence.
 
 ## A. Executive summary
@@ -92,40 +94,40 @@ Outstanding: direct physical interaction with the revised tool-window widget (ho
 
 ## H. Updated original acceptance matrix
 
-| ID | Status | Evidence / limitation |
+| ID | Status | Reconciled evidence / limitation |
 |---|---|---|
-| A01 | PASS | Current files, Git, running processes and applicable instructions inspected; prior environment retained |
-| A02 | PASS | Corrected WPF build succeeds |
-| A03 | PASS | Corrected shell initializes live WebView2 |
-| A04 | UNVERIFIED | Owner confirmed old widget; new Buddy renders in WPF tests but direct desktop visual check remains |
-| A05 | UNVERIFIED | Old interaction owner-confirmed; revised elliptical target/drag needs physical retest |
-| A06 | PASS | Corrected Mini loaded, signed in and streamed |
-| A07 | PASS | Icon expansion opened Full during generation |
-| A08 | PASS | One WebView2 construction retained; live state continuity |
-| A09 | UNVERIFIED | Shared overflow actions exercised; new actual tray icon/overflow needs owner check |
-| A10 | PASS | Current default works across all four states; real 1409 fallback and alternative activation exercised; historical cause remains uncertain |
-| A11 | PASS | Final second launch restores existing primary; cleanup checked |
-| A12 | UNVERIFIED | Current drag clamp, reset foundation, maximized work area and deterministic cases pass; physical monitor/DPI recovery remains |
-| A13 | PASS | Final Next.js static export succeeds |
-| A14 | PASS | API serves final exported application |
-| A15 | PASS | Final Chrome E2E passes |
-| A16 | PASS | Existing trusted HTTPS, no validation bypass |
-| A17 | PASS | Identity tests/live login plus graceful invalid provisioning |
-| A18 | PASS | Existing unauthorized session/stream/cancel tests rerun |
-| A19 | PASS | Existing CSRF/origin/host tests rerun |
-| A20 | PASS | Restricted bridge unchanged; malformed/unknown/origin tests rerun |
-| A21 | UNVERIFIED | Guards retained; live hostile-navigation check outstanding |
-| A22 | PASS | Parser, HTTP and corrected native stream rendering |
-| A23 | PASS | Cancellation tests and final browser Stop |
-| A24 | PASS | Corrected native icon expansion preserved the running stream |
-| A25 | PASS | Existing duplicate/concurrency tests, shared-controller count and browser count |
-| A26 | PASS | Initial live hidden-generation evidence retained; hide/restore mechanism unchanged and corrected Hidden restoration exercised |
-| A27 | PASS | Corrected overflow Lock exercised during generation; content concealed/cleared; actual OS lock remains unverified |
-| A28 | PASS | 67 final tests pass |
-| A29 | PASS | Startup preflight/retry/cancel, desktop readiness, explicit Exit and cleanup exercised/documented |
-| A30 | PASS | New resource sample reported separately from earlier figures; visual p95 not measured |
-| A31 | PASS | Current operating docs, visual direction, M2 backlog and evidence updated |
-| A32 | PASS | Zero spending; no commit/push/merge/PR/deploy/private upload or unrelated repository changes |
+| A01 | PASS | Workspace, initial commit, instructions and current runtime inspected |
+| A02 | PASS | Latest production WPF build succeeds |
+| A03 | PASS | Actual WebView2 initialized in owner use and new probe |
+| A04 | PASS | Owner confirms Buddy visibility, transparent appearance and feedback |
+| A05 | PASS | Owner drag/click distinction; isolated restart persistence and routed-key checks; focus-handoff defect fixed |
+| A06 | PASS | Owner Mini opening and simulated chat; prior live authentication |
+| A07 | PASS | Owner Full controls and continuity |
+| A08 | PASS | Production retains one WebView2; owner/past live continuity |
+| A09 | PASS | Owner confirms actual tray icon and actions |
+| A10 | PASS | Owner cross-app/all-mode shortcut; prior deliberate conflict/fallback/recovery; original failure cause still uncertain |
+| A11 | PASS | Owner and prior live single-instance restoration |
+| A12 | UNVERIFIED — APPROVED DEFERRAL | Restart/corrupt/off-screen recovery and two actual 100% displays pass; mixed DPI, scaling changes and physical disconnect deferred by owner to M6 before M7 |
+| A13 | PASS | Previously successful unchanged Next.js static export retained |
+| A14 | PASS | Fresh API serves exported application in current probes |
+| A15 | PASS | Fresh browser E2E passes |
+| A16 | PASS | Actual trusted HTTPS; no certificate bypass |
+| A17 | PASS | Current Identity/API regressions and probe login; prior graceful provisioning evidence |
+| A18 | PASS | Unauthorized session/stream/cancel regressions rerun |
+| A19 | PASS | CSRF/origin/host regressions rerun |
+| A20 | PASS | Schema/origin rules plus seven actual foreign-origin messages rejected by production receiver |
+| A21 | PASS | Bounded live navigation/popup/frame/egress/bridge/cookie checks; request race fixed; limits documented |
+| A22 | PASS | Current transport regressions and owner simulated response confirmation |
+| A23 | PASS | Owner Stop plus current API/browser cancellation checks |
+| A24 | PASS | Owner Mini/Full stream continuity and prior live evidence |
+| A25 | PASS | Current duplicate/concurrency and browser request-count checks |
+| A26 | PASS | Prior hidden-generation completion evidence retained; owner Hidden shortcut restoration |
+| A27 | PASS | Owner actual Windows lock/unlock and application Lock during generation; prior conceal/revocation checks |
+| A28 | PASS | 78 final conventional tests; six opt-in phase results separately reported |
+| A29 | PASS | Owner Exit/startup and isolated production Exit/restart/cleanup |
+| A30 | FAIL — ACCEPTED TEMPORARY DEVIATION | Recorded 521.38 MiB working set exceeds unchanged 300 MiB target; owner-approved temporary deviation through M6; target unchanged |
+| A31 | PASS | Reconciled reports, owner evidence, security limits and operating instructions updated |
+| A32 | PASS | Zero additional spend; initial commit preserved; owner-authorized closure commit/main publication only; no M1B implementation |
 
 PASS is scoped to its stated evidence. Remaining modified-widget and physical checks prevent unconditional M1A acceptance.
 

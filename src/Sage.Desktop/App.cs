@@ -20,7 +20,9 @@ namespace Sage.Desktop;
 public sealed class App : Application
 {
     private readonly PresentationState state = new();
-    private readonly Preferences prefs = Preferences.Load();
+    private readonly Preferences prefs;
+    public App() : this(Preferences.DataPath) { }
+    internal App(string dataDirectory) { prefs = Preferences.Load(dataDirectory); }
     private readonly SingleInstance instance = new();
     private Window widget = null!, content = null!;
     private WebView2 web = null!;
@@ -37,9 +39,9 @@ public sealed class App : Application
     {
         base.OnStartup(e); ShutdownMode = ShutdownMode.OnExplicitShutdown;
         if (!instance.IsPrimary) { await instance.SignalAsync(); instance.Dispose(); Shutdown(); return; }
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Assets/Brand.xaml", UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Sage.Desktop;component/Assets/Brand.xaml", UriKind.Relative) });
         BuildWindows(); BuildTray();
-        hotkey = new GlobalHotkey(() => ShowMode(Presentation.Mini));
+        hotkey = new GlobalHotkey(() => ShowMode(Presentation.Mini), prefs.StorageDirectory);
         if (hotkey.Selection.Active == null || hotkey.Selection.Attempts.Count > 1)
         {
             banner.Text = hotkey.Description;
@@ -109,7 +111,7 @@ public sealed class App : Application
     }
     private void BuildTray()
     {
-        using (var iconStream = GetResourceStream(new Uri("pack://application:,,,/Assets/sage.ico")).Stream) trayIcon = new System.Drawing.Icon(iconStream);
+        using (var iconStream = GetResourceStream(new Uri("pack://application:,,,/Sage.Desktop;component/Assets/sage.ico")).Stream) trayIcon = new System.Drawing.Icon(iconStream);
         tray = new Forms.NotifyIcon { Text = "Sage — Just ask Sage", Icon = trayIcon, Visible = true };
         var menu = new Forms.ContextMenuStrip();
         void Add(string title, Action action) => menu.Items.Add(title, null, (_,_) => Dispatcher.Invoke(action));
@@ -122,41 +124,51 @@ public sealed class App : Application
     {
         try
         {
-            Directory.CreateDirectory(Preferences.DataPath);
-            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Preferences.DataPath, "WebView2"));
+            Directory.CreateDirectory(prefs.StorageDirectory);
+            var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(prefs.StorageDirectory, "WebView2"));
             await web.EnsureCoreWebView2Async(env);
             var core = web.CoreWebView2;
             core.Settings.AreHostObjectsAllowed = false; core.Settings.AreDevToolsEnabled = false; core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.IsStatusBarEnabled = false; core.Settings.IsPasswordAutosaveEnabled = false; core.Settings.IsGeneralAutofillEnabled = false;
+            // Cancelled navigation can still race network dispatch in the runtime.
+            // Enforce the same origin at the request boundary, before any response loads.
+            core.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+            core.WebResourceRequested += (_,e) =>
+            {
+                if (!BridgeRules.Trusted(e.Request.Uri))
+                    e.Response = core.Environment.CreateWebResourceResponse(Stream.Null, 403, "Forbidden", "Content-Type: text/plain");
+            };
             core.NavigationStarting += (_,e) => { if (!BridgeRules.Trusted(e.Uri)) { e.Cancel = true; banner.Text = "Blocked navigation outside Sage."; } };
             core.FrameNavigationStarting += (_,e) => e.Cancel = true;
             core.NewWindowRequested += (_,e) => { e.Handled = true; banner.Text = "External windows are disabled in M1A."; };
             core.PermissionRequested += (_,e) => e.State = CoreWebView2PermissionState.Deny;
             core.DownloadStarting += (_,e) => e.Cancel = true;
             core.ServerCertificateErrorDetected += (_,e) => { e.Action = CoreWebView2ServerCertificateErrorAction.Cancel; banner.Text = "HTTPS certificate is not trusted. See docs/setup.md; no TLS bypass is enabled."; };
-            core.WebMessageReceived += (_,e) =>
-            {
-                var command = BridgeRules.Parse(e.WebMessageAsJson, e.Source);
-                switch (command)
-                {
-                    case "ready": SendPresentation(); if (nativeLocked) _ = LockAsync(); break;
-                    case "mini": ShowMode(Presentation.Mini); break;
-                    case "full": ShowMode(Presentation.Full); break;
-                    case "widget": ShowMode(Presentation.Widget); break;
-                    case "topmost": ToggleTopmost(); break;
-                    case "reset": Reset(); break;
-                    case "lock": _ = LockAsync(); break;
-                    default: banner.Text = "Rejected invalid native message."; break;
-                }
-            };
+            core.WebMessageReceived += (_,e) => ReceiveNativeMessage(e.WebMessageAsJson, e.Source);
             core.NavigationCompleted += (_,e) => { if (!e.IsSuccess) banner.Text = "Local Sage could not load. Start the API and check trusted HTTPS."; };
             initialized = true; core.Navigate(BridgeRules.Origin + "/");
         }
         catch (Exception e) when (e is WebView2RuntimeNotFoundException or System.Runtime.InteropServices.COMException or IOException)
         { banner.Text = "WebView2 could not initialize. Verify the WebView2 runtime and local data directory."; ShowMode(Presentation.Mini); }
     }
+    private void ReceiveNativeMessage(string json, string source)
+    {
+        var command = BridgeRules.Parse(json, source);
+        switch (command)
+        {
+            case "ready": SendPresentation(); if (nativeLocked) _ = LockAsync(); break;
+            case "mini": ShowMode(Presentation.Mini); break;
+            case "full": ShowMode(Presentation.Full); break;
+            case "widget": ShowMode(Presentation.Widget); break;
+            case "topmost": ToggleTopmost(); break;
+            case "reset": Reset(); break;
+            case "lock": _ = LockAsync(); break;
+            default: banner.Text = "Rejected invalid native message."; break;
+        }
+    }
     private void ShowMode(Presentation next)
     {
         var watch = Stopwatch.StartNew(); SaveBounds();
+        var focusWidget = next == Presentation.Widget && state.Current != Presentation.Widget;
         transitioning = true;
         state.Change(next);
         if (next is Presentation.Mini or Presentation.Full)
@@ -170,9 +182,18 @@ public sealed class App : Application
             content.Show(); RestoreBounds(content, next.ToString(), next == Presentation.Mini ? 420 : 1180, next == Presentation.Mini ? 600 : 800);
             content.Activate(); web.Focus(); SendPresentation();
         }
-        else { content.Hide(); if (next == Presentation.Widget) { widget.Show(); RestoreBounds(widget, "Widget", 56, 56); } else widget.Hide(); }
+        else
+        {
+            content.Hide();
+            if (next == Presentation.Widget)
+            {
+                widget.Show(); RestoreBounds(widget, "Widget", 56, 56);
+                if (focusWidget) { widget.Activate(); ((Button)widget.Content).Focus(); }
+            }
+            else widget.Hide();
+        }
         transitioning = false; SaveBounds(); watch.Stop(); transitionCount++;
-        try { Directory.CreateDirectory(Preferences.DataPath); File.AppendAllText(Path.Combine(Preferences.DataPath, "transitions.jsonl"), JsonSerializer.Serialize(new { sample = transitionCount, mode = next.ToString(), dispatchMs = watch.Elapsed.TotalMilliseconds, utc = DateTimeOffset.UtcNow }) + Environment.NewLine); } catch (IOException) { }
+        try { Directory.CreateDirectory(prefs.StorageDirectory); File.AppendAllText(Path.Combine(prefs.StorageDirectory, "transitions.jsonl"), JsonSerializer.Serialize(new { sample = transitionCount, mode = next.ToString(), dispatchMs = watch.Elapsed.TotalMilliseconds, utc = DateTimeOffset.UtcNow }) + Environment.NewLine); } catch (IOException) { }
     }
     private void SendPresentation() { if (initialized) web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { version = 1, type = "presentation", mode = state.Current.ToString().ToLowerInvariant(), topmost = content.Topmost })); }
     private void ToggleTopmost() { content.Topmost = !content.Topmost; if (state.Current == Presentation.Mini) { prefs.MiniTopmost = content.Topmost; prefs.Save(); } UpdatePin(); SendPresentation(); }

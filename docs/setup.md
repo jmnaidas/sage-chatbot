@@ -79,6 +79,8 @@ try { npx playwright test } finally { Remove-Item Env:Sage__OwnerPassword; $test
 
 Run this block from `src/sage-web`. Playwright uses installed Chrome and `ignoreHTTPSErrors: false`; no browser download is required. Integration tests use an in-memory TestServer, random test credentials and no certificate bypass. TestServer tests alone do not prove real TLS; the browser test and live WebView2 checks provide that evidence.
 
+For opt-in desktop acceptance probes, first Exit Sage and stop its API. Build `tests/Sage.DesktopAcceptance/Sage.DesktopAcceptance.csproj`, the API and the static frontend, then run `scripts/test-desktop-acceptance.ps1` from repository root. The script creates an isolated `.local/Sage-Acceptance-*` profile and a temporary API with an ephemeral credential. It exercises actual application exit/restart, WPF routed keys, corrupt/off-screen recovery, currently attached monitors and controlled WebView2 security targets. It stops its API afterward; evidence/profile files remain ignored locally. `-RunPhase security` or `-RunPhase monitors` selects a targeted rerun. It does not change Windows scaling or disconnect monitors. See the [final acceptance report](milestones/m1a-final-acceptance.md) for physical-versus-simulated evidence and remaining decisions.
+
 ## Troubleshooting
 
 - Port occupied: inspect the listener. Do not terminate unrelated processes. No automatic alternate origin is selected.

@@ -12,11 +12,13 @@ internal sealed class GlobalHotkey : IDisposable
     private const int Id = 0x5347;
     private readonly HwndSource source;
     private readonly Action activate;
+    private readonly string dataDirectory;
     internal HotkeySelection Selection { get; }
     internal string Description { get; }
-    internal GlobalHotkey(Action activate)
+    internal GlobalHotkey(Action activate, string? dataDirectory = null)
     {
         this.activate = activate;
+        this.dataDirectory = dataDirectory ?? Preferences.DataPath;
         // A message-only HWND lives for the application lifetime, independently of visible windows.
         source = new HwndSource(new HwndSourceParameters("Sage hotkey receiver") { ParentWindow = new IntPtr(-3), WindowStyle = 0, Width = 0, Height = 0 });
         source.AddHook(Hook);
@@ -44,9 +46,9 @@ internal sealed class GlobalHotkey : IDisposable
         }
         return IntPtr.Zero;
     }
-    private static void WriteDiagnostic(object value)
+    private void WriteDiagnostic(object value)
     {
-        try { Directory.CreateDirectory(Preferences.DataPath); File.AppendAllText(Path.Combine(Preferences.DataPath, "hotkey-diagnostics.jsonl"), JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, detail = value }) + Environment.NewLine); }
+        try { Directory.CreateDirectory(dataDirectory); File.AppendAllText(Path.Combine(dataDirectory, "hotkey-diagnostics.jsonl"), JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, detail = value }) + Environment.NewLine); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
     public void Dispose()

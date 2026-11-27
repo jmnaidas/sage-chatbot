@@ -31,7 +31,7 @@ The API serves `out` directly. CSP allows local scripts plus hashes computed fro
 
 ## Native boundary
 
-WebView2 uses `%LOCALAPPDATA%\Sage\M1A\WebView2`, separate from normal Chrome/Edge profiles. Generic host objects, developer tools, autofill, password saving and context menus are disabled. Unexpected navigation and frames are cancelled; new windows, downloads and permissions are denied; certificate errors are cancelled.
+WebView2 uses `%LOCALAPPDATA%\Sage\M1A\WebView2`, separate from normal Chrome/Edge profiles. Generic host objects, developer tools, autofill, password saving and context menus are disabled. Unexpected navigation and frames are cancelled; new windows, downloads and permissions are denied; certificate errors are cancelled. A request-level filter also denies non-Sage origins with a synthetic 403 for all resource/source kinds: live verification found that cancelling navigation alone could still allow an HTTP request to reach the target. The trusted-origin definition and native-command allowlist are unchanged. The opt-in acceptance executable uses an isolated profile and the production handlers; its adversarial second webview exists only in that test process.
 
 The top-level WebMessageReceived handler checks exact origin and a bounded versioned schema: exactly `version: 1` and `command`. Allowed commands: `mini`, `full`, `widget`, `topmost`, `lock`, `reset`, `ready`. Frames are blocked, and no frame message handler is registered. No filesystem/process/general command bridge exists. The reverse presentation message contains mode and topmost state only.
 

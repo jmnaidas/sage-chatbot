@@ -16,7 +16,7 @@ An original WPF DrawingImage/custom Button template supplies an ivory/champagne 
 
 Only the central ellipse receives pointer input; transparent corners pass through. A five-DIP threshold separates drag from click. Click opens Mini; arrow keys move the focused widget ten physical pixels. Separate Widget/Mini/Full bounds are saved in `%LOCALAPPDATA%\Sage\M1A\windows.json`.
 
-Offscreen WPF tests verify rendered transparency, visible artwork and center/corner hit testing. They do not prove real desktop dragging, hover, focus or physical DPI behavior; owner retesting is required for the new template.
+Owner physical checks now confirm transparency, feedback and drag/click separation. Isolated application processes verified position persistence across production Exit and restart. Preferences loading recovers malformed/null state and invalid bounds. Explicit collapse/show-widget transitions focus Buddy, allowing keyboard movement and Enter to reopen Mini; initial startup does not steal focus. Actual WPF routed-key checks verify these behaviors, separately from physical keyboard/screen-reader qualification. See the [final acceptance report](milestones/m1a-final-acceptance.md).
 
 ## Global shortcut
 
@@ -38,4 +38,4 @@ The exact historical owner failure could not be reconstructed because the old im
 8. Lock while generating; verify clearing and reauthentication. Keep a separate browser session open. Exercise an actual Windows lock/unlock cycle.
 9. Exit through overflow/tray; desktop/WebView2 must stop while the API remains until Ctrl+C.
 
-The correction report separates current live automation, the owner's earlier confirmation, offscreen tests and outstanding checks.
+The final acceptance report records 24 owner physical passes, new isolated restart/security/keyboard checks and outstanding qualification. Two actual displays at 100% scale pass widget positioning checks; alternate scale geometry is simulated. Physical mixed-DPI/scaling-change/disconnection behavior remains unverified, with owner-approved qualification in M6 before M7. The 300 MiB working-set target remains unmet, with an accepted temporary deviation through M6. M1A is closed with approved exceptions; see the [closure record](milestones/m1a-closure.md).
