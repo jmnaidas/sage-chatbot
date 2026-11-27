@@ -1,0 +1,84 @@
+# Generated build, dependency and test output
+**/bin/
+**/obj/
+**/node_modules/
+**/.next/
+**/out/
+**/TestResults/
+**/coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Machine-local state (root-scoped to preserve similarly named source/fixtures)
+/.local/
+/.vs/
+/artifacts/
+/logs/
+/tmp/
+/temp/
+/crash-dumps/
+/user-data/
+/UserData/
+/WebView2/
+/.aws/
+/.ssh/
+/.azure/
+*.user
+*.suo
+*.local.json
+appsettings.Local.json
+appsettings.*.Local.json
+.npmrc.local
+
+# Environment and credential overrides; sanitized examples remain candidates
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+!.env.*.template
+credentials.json
+credentials.local.*
+secrets.json
+secrets.local.*
+/secrets/
+/credentials/
+
+# Private keys and certificate containers (never ignore all JSON/XML/config files)
+*.key
+*.pem
+*.pfx
+*.p12
+*.p8
+*.p7b
+*.p7c
+*.cer
+*.crt
+*.der
+*.jks
+*.keystore
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+
+# Runtime logs, editor temporaries and crash dumps
+*.log
+*.tmp
+*.temp
+*.dmp
+*.mdmp
+*.stackdump
+*.swp
+*.swo
+~$*
+
+# Deliberately named sanitized examples and diagnostic fixtures are reviewable.
+# Private-key/certificate fixtures require an explicit, file-specific exception.
+!*.example
+!*.template
+!tests/**/fixtures/*.log
+!tests/**/fixtures/*.tmp
+!tests/**/fixtures/*.temp
+!tests/**/fixtures/*.dmp
