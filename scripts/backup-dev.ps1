@@ -6,8 +6,7 @@ Initialize-Target $Target
 Assert-Deployment
 if(!$running -or !$publishing -or !(Test-Path "$dir/deletions.jsonl")){throw 'Source is not ready'}
 $tool="$PSScriptRoot/../tools/Sage.Migrate/bin/Debug/net10.0/Sage.Migrate.dll"
-dotnet $tool $Target --probe
-if($LASTEXITCODE){throw 'Source marker or schema mismatch'}
+Invoke-SageCheck $tool @($Target,'--probe') 'Backup database identity and schema'
 $folder="$dir/backups"
 if(!(Test-Path $folder)){New-Item -ItemType Directory $folder|Out-Null}
 if((Get-Item $folder).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)){throw 'Unexpected storage redirect'}
@@ -33,8 +32,11 @@ $process=[Diagnostics.Process]::Start($info)
 $errors=$process.StandardError.ReadToEndAsync()
 $buffer=[IO.MemoryStream]::new()
 try{
-    $process.StandardOutput.BaseStream.CopyTo($buffer)
-    $process.WaitForExit()
+    $copy=$process.StandardOutput.BaseStream.CopyToAsync($buffer)
+    if(!$process.WaitForExit(120000) -or !$copy.Wait(5000)){
+        if(!$process.HasExited){$process.Kill()}
+        throw 'Backup timed out. Existing copies retained. Check Docker responsiveness and available storage.'
+    }
     if($process.ExitCode -or !$buffer.Length){throw 'Backup failed'}
     $protected=[Security.Cryptography.ProtectedData]::Protect($buffer.ToArray(),$null,'CurrentUser')
     Assert-BackupCapacity $disk.AvailableFreeSpace $protected.LongLength

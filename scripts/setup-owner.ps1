@@ -8,11 +8,13 @@ $second=Read-Host 'Confirm owner password' -AsSecureString
 try {
     $value=[Net.NetworkCredential]::new('',$first).Password
     if($value -cne [Net.NetworkCredential]::new('',$second).Password -or $value -match '[\r\n]'){throw 'Passwords must match and occupy one line.'}
-    @((Read-Login migrator),$value) | dotnet "$PSScriptRoot/../tools/Sage.Migrate/bin/Debug/net10.0/Sage.Migrate.dll" $Target --provision $id
-    switch($LASTEXITCODE){
-        0 {'Owner and Sage Personal created.'}
-        2 {throw 'Password did not satisfy Identity policy.'}
-        3 {throw 'Already provisioned. Existing credentials were preserved.'}
-        default {throw 'Owner setup failed. Check database and migration status.'}
+    Write-Host 'Creating the owner and workspace...'
+    try {
+        Invoke-SageCheck "$PSScriptRoot/../tools/Sage.Migrate/bin/Debug/net10.0/Sage.Migrate.dll" @($Target,'--provision',$id) 'Owner setup' @((Read-Login migrator),$value)
+    } catch {
+        if($_.Exception.Message -match 'exit 2\)'){throw 'Password did not satisfy Identity policy.'}
+        if($_.Exception.Message -match 'exit 3\)'){throw 'Already provisioned. Existing credentials were preserved.'}
+        throw
     }
+    'Owner and Sage Personal created.'
 } finally {$value=$null;$first.Dispose();$second.Dispose()}

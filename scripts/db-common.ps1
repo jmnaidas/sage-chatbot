@@ -4,10 +4,34 @@ Set-StrictMode -Version Latest
 $infra=Join-Path $PSScriptRoot ../infra/postgres
 $legacyImage='postgres@sha256:f02121de6f74d30d8a94cd1d9584125e2178d7e6c377d8130112d4e52d867995'
 $currentImage='postgres@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428'
+function Invoke-SageTool([string]$File,[string[]]$Arguments,[string]$Stage,[int]$Seconds=10,[string[]]$Lines=@()) {
+    $info=[Diagnostics.ProcessStartInfo]::new($File)
+    $info.UseShellExecute=$false
+    $info.CreateNoWindow=$true
+    $info.RedirectStandardInput=$info.RedirectStandardOutput=$info.RedirectStandardError=$true
+    foreach($arg in $Arguments){$info.ArgumentList.Add($arg)}
+    $process=[Diagnostics.Process]::Start($info)
+    try {
+        $output=$process.StandardOutput.ReadToEndAsync()
+        $errors=$process.StandardError.ReadToEndAsync()
+        foreach($line in $Lines){$process.StandardInput.WriteLine($line)}
+        $process.StandardInput.Close()
+        if(!$process.WaitForExit(1000*$Seconds)){
+            if(!$process.HasExited){$process.Kill()}
+            throw [TimeoutException]::new("$Stage timed out after $Seconds seconds. Check the service and retry.")
+        }
+        if($process.ExitCode){throw "$Stage failed (exit $($process.ExitCode)). Preserve storage and check the service."}
+        if(!$output.Wait(2000)){throw "$Stage output did not close."}
+        if($output.Result.Length){$output.Result.TrimEnd([char[]]@(13,10)) -split '\r?\n'}
+    } finally { $process.Dispose() }
+}
+function Invoke-SageCheck([string]$Tool,[string[]]$Options,[string]$Stage,[string[]]$Lines=@()){
+    if($Tool.EndsWith('.dll')){Invoke-SageTool dotnet (@($Tool)+$Options) $Stage 15 $Lines}
+    else{Invoke-SageTool $Tool $Options $Stage 15 $Lines}
+}
 function Invoke-Engine {
-    $result=docker --context desktop-linux @args 2>$null
-    if ($LASTEXITCODE) { throw "Docker $($args[0]) refused. Preserve resources for inspection." }
-    $result
+    $seconds=switch($args[0]){'image'{6} 'start'{30} 'stop'{30} default{12}}
+    Invoke-SageTool docker (@('--context','desktop-linux')+$args) "Docker $($args[0])" $seconds
 }
 function Initialize-Target([string]$Target) {
     if ($Target -cnotmatch '^(dev|test[a-f0-9]{12})$') { throw 'Invalid target' }
@@ -19,7 +43,6 @@ function Initialize-Target([string]$Target) {
         if(!$meta.psobject.Properties['Image']){$script:image=$legacyImage}
         elseif($meta.Image -cne $currentImage){throw 'Unapproved deployment image'}
     }
-    if ((Invoke-Engine image inspect $image --format '{{.Id}}') -ne $image.Split('@')[1]) {throw 'Image mismatch'}
     $script:project="sage-m1c-$Target"
     $script:dir=Join-Path $env:LOCALAPPDATA "Sage\M1CA\$Target"
     $script:volume="$project-data"
@@ -29,6 +52,7 @@ function Initialize-Target([string]$Target) {
     $script:run="sage_runtime$suffix"
     $script:mig="sage_migrator$suffix"
     $script:owner=[Security.Principal.WindowsIdentity]::GetCurrent().User
+    if ((Invoke-Engine image inspect $image --format '{{.Id}}') -ne $image.Split('@')[1]) {throw 'Image mismatch'}
 }
 function Assert-Private {
     $acl=Get-Acl $dir
@@ -91,9 +115,11 @@ function Assert-Deployment {
     }
 }
 function Wait-Database($cid) {
+    $deadline=[datetime]::UtcNow.AddSeconds(30)
     for($i=0;$i -lt 40;$i++){
-        docker --context desktop-linux exec -u postgres $cid pg_isready -q -d $db 2>$null
-        if(!$LASTEXITCODE){return}
+        try { Invoke-Engine exec -u postgres $cid pg_isready -q -d $db; return }
+        catch [TimeoutException] { throw }
+        catch { if($i -ge 39 -or [datetime]::UtcNow -ge $deadline){throw} }
         Start-Sleep -Milliseconds 400
     }
     throw 'Database unavailable'

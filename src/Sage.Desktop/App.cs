@@ -58,7 +58,11 @@ public sealed class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e); ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        if (!instance.IsPrimary) { await instance.SignalAsync(); instance.Dispose(); Shutdown(); return; }
+        var exitLocked = e.Args is ["--exit-locked"];
+        if (!instance.IsPrimary || exitLocked) {
+            if (!instance.IsPrimary) await instance.SignalAsync(exitLocked ? (byte)2 : (byte)1);
+            instance.Dispose(); Shutdown(); return;
+        }
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/Sage.Desktop;component/Assets/Brand.xaml", UriKind.Relative) });
         BuildWindows(); BuildTray();
         hotkey = new GlobalHotkey(() => ShowMode(Presentation.Mini), prefs.StorageDirectory);
@@ -67,11 +71,43 @@ public sealed class App : Application
             banner.Text = hotkey.Description;
             tray.ShowBalloonTip(8000, "Sage shortcut", hotkey.Description, Forms.ToolTipIcon.Warning);
         }
-        _ = instance.ListenAsync(() => Dispatcher.InvokeAsync(() => ShowMode(Presentation.Mini)));
+        _ = instance.ListenAsync(() => Dispatcher.InvokeAsync(() => ShowMode(Presentation.Mini)),
+            () => Dispatcher.InvokeAsync(ExitIfLockedAsync));
         SystemEvents.DisplaySettingsChanged += DisplayChanged;
         SystemEvents.SessionSwitch += SessionSwitch;
-        ShowMode(Presentation.Widget);
+        var managed = Environment.GetEnvironmentVariable("SAGE_LAUNCHER_PIPE") == "1" && Console.IsInputRedirected;
+        ShowMode(managed ? Presentation.Mini : Presentation.Widget);
+        if (managed) _ = WatchLauncherAsync();
         await InitializeWeb();
+    }
+
+    private async Task WatchLauncherAsync()
+    {
+        try { await Task.Run(Console.ReadLine); } catch (IOException) { }
+        await ExitAsync();
+    }
+
+    private async Task<bool> LoginVisibleAsync()
+    {
+        if (!initialized || exiting || !web.IsVisible) return false;
+        try {
+            return await web.ExecuteScriptAsync("window.sageLocked === true && !!document.querySelector('input#password[type=password]')?.getClientRects().length") == "true";
+        } catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { return false; }
+    }
+
+    private async Task ExitIfLockedAsync()
+    {
+        if (await LoginVisibleAsync()) await ExitAsync();
+    }
+
+    private async Task LockOnStartupAsync()
+    {
+        await LockAsync();
+        if (Environment.GetEnvironmentVariable("SAGE_LAUNCHER_PIPE") != "1" || !Console.IsOutputRedirected) return;
+        for (var i = 0; i < 50 && !exiting; i++) {
+            if (await LoginVisibleAsync()) { Console.WriteLine("SAGE_LOGIN_READY"); return; }
+            await Task.Delay(100);
+        }
     }
     private Button IconButton(string label, string geometry, Action click)
     {
@@ -196,7 +232,7 @@ public sealed class App : Application
         {
             case string s when s.StartsWith("buddy-",StringComparison.Ordinal): buddyState=s[6..]; UpdateBuddy(); break;
             case "motion-off": case "motion-auto": reducedMotion=command=="motion-off"; UpdateBuddy(); break;
-            case "ready": SendPresentation(); if (nativeLocked) _ = LockAsync(); break;
+            case "ready": SendPresentation(); if (nativeLocked) _ = LockOnStartupAsync(); break;
             case "mini": ShowMode(Presentation.Mini); break;
             case "full": ShowMode(Presentation.Full); break;
             case "widget": ShowMode(Presentation.Widget); break;

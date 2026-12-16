@@ -7,6 +7,18 @@ using Sage.Infrastructure.Persistence;
 var stage = "target";
 try
 {
+    if (args is [var ownerTarget, "--owner-count"])
+    {
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+        var database = DatabaseTarget.Load(ownerTarget);
+        if (!await DatabaseReadiness.Check(database, deadline.Token)) return 1;
+        await using var ownerConnection = database.Runtime();
+        await ownerConnection.OpenAsync(deadline.Token);
+        await database.VerifyAsync(ownerConnection, false, deadline.Token);
+        await using var count = new NpgsqlCommand("""SELECT count(*) FROM sage."AspNetUsers" """, ownerConnection);
+        Console.WriteLine(await count.ExecuteScalarAsync(deadline.Token));
+        return 0;
+    }
     if (args is [var name, "--probe"])
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
