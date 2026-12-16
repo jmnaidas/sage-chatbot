@@ -2,9 +2,11 @@
 
 A local WPF companion with a WebView2 workspace, ASP.NET Core over loopback HTTPS, local Ollama inference, PostgreSQL and a separate document worker. The sample catalog is twelve fictional workshops. Ask “How many seats are in the Birch workshop?” in sample Knowledge mode. Personal Knowledge searches the selected collection. Verify every source. Answers can be wrong. Use synthetic, non-sensitive files only.
 
+Major feature development has concluded. This personal preview is in maintenance. Independent language and grounding review, production security qualification and the desktop memory objective remain open. The original model feasibility assessment failed. No production model has been accepted.
+
 ## Fresh isolated development PC
 
-Use supported x64 Windows, WebView2 Evergreen, PowerShell 7.4+, patched .NET 10 SDK compatible with global.json, Node 24/npm, Docker Desktop with desktop-linux and Compose, and local Ollama with gemma3:4b and nomic-embed-text:latest. Review Docker eligibility and dependencies before use. Model weights, toolchains and database images are separate. Review upstream terms for Gemma, Nomic, WebView2, Docker Desktop, PostgreSQL, pgvector and application packages in project and lock files. No redistribution rights for those assets are granted here. Source license pending owner decision.
+Use supported x64 Windows, WebView2 Evergreen, PowerShell 7.4+, patched .NET 10 SDK compatible with global.json, Node 24/npm, Docker Desktop with desktop-linux and Compose, and local Ollama with gemma3:4b and nomic-embed-text:latest. Review Docker eligibility and dependencies before use. Model weights, toolchains and database images are separate. Review upstream terms for Gemma, Nomic, WebView2, Docker Desktop, PostgreSQL, pgvector and application packages in project and lock files. No redistribution rights for those assets are granted here. Original Sage source is available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Start Docker and Ollama. Ensure ports 55432 and 7243 are free. Review scripts before trusting the development certificate or provisioning storage. Do not share an existing installation or database with this checkout. From the repository root in PowerShell, stop on any failure.
 
