@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shell;
 using System.Windows.Data;
 using Microsoft.Web.WebView2.Core;
@@ -32,6 +33,25 @@ public sealed class App : Application
     private GlobalHotkey hotkey = null!;
     private Button pinButton = null!, expandButton = null!;
     private System.Drawing.Icon trayIcon = null!;
+    private bool reducedMotion;
+    private string buddyState="locked";
+    private void UpdateBuddy()
+    {
+        var symbol=(Button)widget.Content;
+        symbol.Opacity=buddyState=="locked"?.78:1;
+        System.Windows.Automation.AutomationProperties.SetName(symbol,"Open Sage · "+buddyState);
+        if(symbol.Template?.FindName("signal",symbol) is System.Windows.Shapes.Ellipse ring){
+            ring.BeginAnimation(UIElement.OpacityProperty,null);
+            ring.Stroke=buddyState switch{
+                "error"=>Brushes.Coral,"cancelling"=>Brushes.Goldenrod,"generating"=>Brushes.SpringGreen,
+                "thinking"=>Brushes.Turquoise,_=>Brushes.Transparent};
+            if(!reducedMotion && widget.IsVisible && SystemParameters.ClientAreaAnimation && buddyState is "thinking" or "generating"){
+                var pulse=new DoubleAnimation(.3,1,TimeSpan.FromSeconds(buddyState=="thinking"?.7:1.2)){AutoReverse=true,RepeatBehavior=RepeatBehavior.Forever};
+                Timeline.SetDesiredFrameRate(pulse,10);
+                ring.BeginAnimation(UIElement.OpacityProperty,pulse);
+            }
+        }
+    }
     private Point down;
     private long transitionCount;
     [STAThread] public static void Main() => new App().Run();
@@ -72,7 +92,7 @@ public sealed class App : Application
         symbol.PreviewMouseMove += (_, e) =>
         {
             if (e.LeftButton == MouseButtonState.Pressed && !moving && (e.GetPosition(widget)-down).Length > 5)
-            { moving = true; try { widget.DragMove(); } catch (InvalidOperationException) { } Fit(widget); SaveBounds(); }
+            { moving = true; symbol.Opacity=.8; try { widget.DragMove(); } catch (InvalidOperationException) { } finally { symbol.Opacity=1; } Fit(widget); SaveBounds(); }
         };
         symbol.Click += (_,_) => { if (!moving) ShowMode(Presentation.Mini); moving = false; };
         symbol.PreviewKeyDown += (_, e) =>
@@ -81,6 +101,24 @@ public sealed class App : Application
             if (offset != (0,0)) { Native.Place(widget, b with { X = b.X + offset.Item1, Y = b.Y + offset.Item2 }); SaveBounds(); e.Handled = true; }
         };
         widget.Content = symbol;
+        var idle = new System.Windows.Threading.DispatcherTimer { Interval=TimeSpan.FromSeconds(6) };
+        idle.Tick += async (_,_) => {
+            if (reducedMotion || buddyState=="locked" || !SystemParameters.ClientAreaAnimation || symbol.IsMouseOver || moving) return;
+            var eyes=(UIElement)symbol.Template.FindName("blink",symbol);
+            var body=(UIElement)symbol.Template.FindName("body",symbol);
+            var shift=new TranslateTransform();
+            body.RenderTransform=shift;
+            var breath=new DoubleAnimation(0,-1.6,TimeSpan.FromSeconds(.85)){
+                AutoReverse=true, FillBehavior=FillBehavior.Stop, AccelerationRatio=.4,DecelerationRatio=.4
+            };
+            Timeline.SetDesiredFrameRate(breath,12);
+            shift.BeginAnimation(TranslateTransform.YProperty,breath);
+            eyes.Visibility=Visibility.Visible;
+            await Task.Delay(115);
+            eyes.Visibility=Visibility.Hidden;
+        };
+        symbol.Loaded+=(_,_)=>UpdateBuddy();
+        widget.IsVisibleChanged += (_,_) => { idle.IsEnabled=widget.IsVisible; UpdateBuddy(); };
         widget.SourceInitialized += (_,_) =>
         {
             HwndSource.FromHwnd(new WindowInteropHelper(widget).Handle).AddHook(Hook);
@@ -118,6 +156,7 @@ public sealed class App : Application
         Add("Open Sage", () => ShowMode(state.LastContent)); Add("Show widget", () => ShowMode(Presentation.Widget)); Add("Hide Sage", () => ShowMode(Presentation.Hidden));
         Add("Reset window position", Reset); Add("Lock", () => _ = LockAsync()); Add("Exit", () => _ = ExitAsync());
         menu.Items.Insert(0, new Forms.ToolStripMenuItem("Shortcut information", null, (_,_) => Dispatcher.Invoke(() => MessageBox.Show(content, hotkey.Description + "\n\nConfigure SAGE_HOTKEY before launching Sage. Closing hides to tray; Exit ends the desktop.", "Sage shortcut"))));
+        widget.MouseRightButtonUp += (_,_) => menu.Show(Forms.Cursor.Position);
         tray.ContextMenuStrip = menu; tray.DoubleClick += (_,_) => Dispatcher.Invoke(() => ShowMode(Presentation.Mini));
     }
     private async Task InitializeWeb()
@@ -155,6 +194,8 @@ public sealed class App : Application
         var command = BridgeRules.Parse(json, source);
         switch (command)
         {
+            case string s when s.StartsWith("buddy-",StringComparison.Ordinal): buddyState=s[6..]; UpdateBuddy(); break;
+            case "motion-off": case "motion-auto": reducedMotion=command=="motion-off"; UpdateBuddy(); break;
             case "ready": SendPresentation(); if (nativeLocked) _ = LockAsync(); break;
             case "mini": ShowMode(Presentation.Mini); break;
             case "full": ShowMode(Presentation.Full); break;
@@ -171,6 +212,16 @@ public sealed class App : Application
         var focusWidget = next == Presentation.Widget && state.Current != Presentation.Widget;
         transitioning = true;
         state.Change(next);
+        if (initialized)
+        {
+            try
+            {
+                web.CoreWebView2.MemoryUsageTargetLevel = next is Presentation.Hidden or Presentation.Widget
+                    ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
+            }
+            catch (NotImplementedException) { /* Older WebView2 runtime retains its own targets. */ }
+            catch (System.Runtime.InteropServices.COMException) { /* Optional memory hint only. */ }
+        }
         if (next is Presentation.Mini or Presentation.Full)
         {
             widget.Hide(); content.WindowState = WindowState.Normal;
@@ -193,7 +244,7 @@ public sealed class App : Application
             else widget.Hide();
         }
         transitioning = false; SaveBounds(); watch.Stop(); transitionCount++;
-        try { Directory.CreateDirectory(prefs.StorageDirectory); File.AppendAllText(Path.Combine(prefs.StorageDirectory, "transitions.jsonl"), JsonSerializer.Serialize(new { sample = transitionCount, mode = next.ToString(), dispatchMs = watch.Elapsed.TotalMilliseconds, utc = DateTimeOffset.UtcNow }) + Environment.NewLine); } catch (IOException) { }
+        try { Directory.CreateDirectory(prefs.StorageDirectory); DiagnosticLog.Append(Path.Combine(prefs.StorageDirectory, "transitions.jsonl"), JsonSerializer.Serialize(new { sample = transitionCount, mode = next.ToString(), dispatchMs = watch.Elapsed.TotalMilliseconds, utc = DateTimeOffset.UtcNow }) + Environment.NewLine); } catch (IOException) { }
     }
     private void SendPresentation() { if (initialized) web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { version = 1, type = "presentation", mode = state.Current.ToString().ToLowerInvariant(), topmost = content.Topmost })); }
     private void ToggleTopmost() { content.Topmost = !content.Topmost; if (state.Current == Presentation.Mini) { prefs.MiniTopmost = content.Topmost; prefs.Save(); } UpdatePin(); SendPresentation(); }

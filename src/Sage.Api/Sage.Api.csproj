@@ -1,3 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <!-- Keep patched Identity Core from Infrastructure when the shared runtime is older. -->
+  <PropertyGroup><RestoreEnablePackagePruning>false</RestoreEnablePackagePruning><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><EmbeddedResource Include="Sample.json" LogicalName="Sage.Api.SyntheticCorpus.json" /></ItemGroup>
+  <ItemGroup>
+
+    <ProjectReference Include="..\Sage.Infrastructure\Sage.Infrastructure.csproj" />
+  </ItemGroup>
 </Project>

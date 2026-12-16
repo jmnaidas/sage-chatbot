@@ -48,7 +48,7 @@ internal sealed class GlobalHotkey : IDisposable
     }
     private void WriteDiagnostic(object value)
     {
-        try { Directory.CreateDirectory(dataDirectory); File.AppendAllText(Path.Combine(dataDirectory, "hotkey-diagnostics.jsonl"), JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, detail = value }) + Environment.NewLine); }
+        try { Directory.CreateDirectory(dataDirectory); DiagnosticLog.Append(Path.Combine(dataDirectory, "hotkey-diagnostics.jsonl"), JsonSerializer.Serialize(new { utc = DateTimeOffset.UtcNow, detail = value }) + Environment.NewLine); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
     public void Dispose()

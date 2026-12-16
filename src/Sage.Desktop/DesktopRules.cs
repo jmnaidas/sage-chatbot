@@ -34,7 +34,7 @@ public static class BridgeRules
         {
             using var doc = JsonDocument.Parse(json); var root = doc.RootElement;
             if (root.ValueKind != JsonValueKind.Object || root.EnumerateObject().Count() != 2 || !root.TryGetProperty("version", out var v) || v.ValueKind != JsonValueKind.Number || !v.TryGetInt32(out var version) || version != 1 || !root.TryGetProperty("command", out var c) || c.ValueKind != JsonValueKind.String) return null;
-            return c.GetString() is "mini" or "full" or "widget" or "topmost" or "lock" or "reset" or "ready" ? c.GetString() : null;
+            return c.GetString() is "mini" or "full" or "widget" or "topmost" or "lock" or "reset" or "ready" or "buddy-idle" or "buddy-locked" or "buddy-thinking" or "buddy-generating" or "buddy-cancelling" or "buddy-error" or "motion-off" or "motion-auto" ? c.GetString() : null;
         }
         catch (JsonException) { return null; }
     }

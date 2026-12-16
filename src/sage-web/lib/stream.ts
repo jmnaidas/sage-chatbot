@@ -1,4 +1,4 @@
-export type StreamEvent = { event: string; data: { text?: string; requestId?: string } };
+export type StreamEvent = { event: string; data: { phase?:string; text?: string; simulated?:boolean; model?:string; requestId?: string; conversationId?: string; responseId?: string; code?: string; evidence?: { chunkId: string; title: string; text: string }[] } };
 export async function readEvents(body: ReadableStream<Uint8Array>, receive: (event: StreamEvent) => void) {
   const reader = body.getReader(); const decoder = new TextDecoder(); let buffer = '';
   function consume() {

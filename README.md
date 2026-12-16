@@ -1,27 +1,30 @@
-# Sage — Your Personal AI Desktop Companion
+# Sage · Windows technical preview
 
-Your go-to for knowledge.
+A local WPF companion with a WebView2 workspace, ASP.NET Core over loopback HTTPS, local Ollama inference, PostgreSQL and a separate document worker. The sample catalog is twelve fictional workshops. Ask “How many seats are in the Birch workshop?” in sample Knowledge mode. Personal Knowledge searches the selected collection. Verify every source. Answers can be wrong. Use synthetic, non-sensitive files only.
 
-Just ask Sage.
+## Fresh isolated development PC
 
-M1A implements a Windows desktop feasibility spike: a native WPF widget and one persistent WebView2 content window, a shared statically exported Next.js UI, and a loopback ASP.NET Core host. All replies are **deterministic simulations**, not AI inference.
+Use supported x64 Windows, WebView2 Evergreen, PowerShell 7.4+, patched .NET 10 SDK compatible with global.json, Node 24/npm, Docker Desktop with desktop-linux and Compose, and local Ollama with gemma3:4b and nomic-embed-text:latest. Review Docker eligibility and dependencies before use. Model weights, toolchains and database images are separate. Review upstream terms for Gemma, Nomic, WebView2, Docker Desktop, PostgreSQL, pgvector and application packages in project and lock files. No redistribution rights for those assets are granted here. Source license pending owner decision.
 
-**M1A — CLOSED WITH APPROVED EXCEPTIONS.** Thirty acceptance gates passed; A12 remains unverified with an approved M6 deferral, and A30 remains failed with an accepted temporary performance deviation through M6. This is not an unconditional 32/32 PASS.
+Start Docker and Ollama. Ensure ports 55432 and 7243 are free. Review scripts before trusting the development certificate or provisioning storage. Do not share an existing installation or database with this checkout. From the repository root in PowerShell, stop on any failure.
 
-The current implementation is not a production assistant. No documents, AI providers, database, background monitoring, cloud service, or paid dependency has been introduced. M1B — Local AI and Evidence Slice is the next authorized planning milestone; implementation has not begun.
+    dotnet dev-certs https --trust
+    foreach($project in 'src/Sage.Api','src/Sage.Desktop','src/Sage.Worker','tools/Sage.Migrate'){dotnet build $project; if($LASTEXITCODE){throw $project}}
+    Push-Location src/sage-web
+    npm ci
+    npm run build
+    Pop-Location
+    dotnet test tests/Sage.Tests
+    ./scripts/build-vector.ps1
+    ./scripts/bootstrap-db.ps1 -Target dev
+    ./scripts/provision-roles.ps1 -Target dev
+    ./scripts/prepare-worker.ps1 -Target dev
+    ./scripts/install-vector.ps1 -Target dev
+    ./scripts/migrate-dev.ps1 -Target dev -Execute
+    ./scripts/stop-db.ps1 -Target dev
 
-- [Setup, builds and startup](docs/setup.md)
-- [Architecture and security boundaries](docs/architecture.md)
-- [Desktop operation and owner checks](docs/desktop.md)
-- [Official M1A closure and approved exceptions](docs/milestones/m1a-closure.md)
-- [M1A final acceptance evidence](docs/milestones/m1a-final-acceptance.md)
-- [Project roadmap](docs/roadmap.md)
-- [Technical debt and deferred qualification](docs/technical-debt.md)
-- [M1A correction implementation record](docs/milestones/m1a-corrections.md)
-- [Original M1A validation record](docs/milestones/m1a-validation.md)
-- [Approved visual direction and M2 backlog](docs/product.md)
-- [Architecture decisions](docs/decisions/)
+For first and subsequent launches run the following, keep the console open and follow local account prompts. Exit from the tray. Never pass a password as an argument.
 
-**Sage requires two separately started components.** In terminal 1 run `.\scripts\start-api.ps1` and leave it open. In terminal 2 run `.\scripts\start-desktop.ps1`. Starting the API alone does not launch Buddy. Run both as the same ordinary Windows user. Invalid owner passwords now produce Identity policy feedback and a retry prompt; empty input cancels. Use **More actions (ellipsis) → Exit** or tray **Exit** to terminate the desktop. The API stops separately with Ctrl+C in terminal 1.
+    ./scripts/start-sage.ps1 -Provider ollama
 
-Repository layout: `src/Sage.Desktop`, `src/Sage.Api`, `src/sage-web`, `tests/Sage.Tests`, `scripts`, and `docs`. The JavaScript lockfile records the restored dependency graph. Build outputs and local validation files are ignored.
+If setup stops, preserve the target and inspect Docker context, model names, certificate trust and deployment readiness. Never erase storage to fix startup. Database integration tests require a separately provisioned disposable target. Earlier docs describe the historical desktop baseline and are superseded here. No production security, AI quality or data recovery guarantee.

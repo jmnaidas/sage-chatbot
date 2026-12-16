@@ -16,7 +16,7 @@ using Sage.Desktop;
 
 // Opt-in local integration probe. Uses the production App and event handlers with
 // an isolated preferences/WebView2 directory. Never load an owner's browser profile.
-internal static class Program
+internal static partial class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static App app = null!;
@@ -29,7 +29,7 @@ internal static class Program
     private static void Check(bool condition, string label)
     { if (!condition) throw new InvalidOperationException(label); checks.Add(label); Console.WriteLine("PASS " + label); }
     private static async Task Until(Func<Task<bool>> condition)
-    { for (int i = 0; i < 150; i++) { if (await condition()) return; await Task.Delay(100); } throw new TimeoutException("Probe condition timed out"); }
+    { for (int i = 0; i < 450; i++) { if (await condition()) return; await Task.Delay(100); } throw new TimeoutException("Probe condition timed out"); }
     private static Bounds Read(Window window) => (Bounds)typeof(App).Assembly.GetType("Sage.Desktop.Native")!.GetMethod("Read", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [window])!;
     private static void Place(Window window, Bounds bounds) => typeof(App).Assembly.GetType("Sage.Desktop.Native")!.GetMethod("Place", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [window, bounds]);
     private static IEnumerable<T> Children<T>(DependencyObject parent) where T : DependencyObject
@@ -40,8 +40,8 @@ internal static class Program
 
     [STAThread] private static int Main(string[] args)
     {
-        if (args.Length != 2 || args[1] is not ("save" or "restore" or "corrupt" or "offscreen" or "monitors" or "security"))
-        { Console.Error.WriteLine("Usage: Sage.DesktopAcceptance <isolated-directory> save|restore|corrupt|offscreen|monitors|security"); return 2; }
+        if (args.Length != 2 || args[1] is not ("save" or "restore" or "corrupt" or "offscreen" or "monitors" or "security" or "ai"))
+        { Console.Error.WriteLine("Usage: Sage.DesktopAcceptance <isolated-directory> save|restore|corrupt|offscreen|monitors|security|ai"); return 2; }
         directory=Path.GetFullPath(args[0]); phase=args[1];
         var ownerDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Sage","M1A");
         if (directory.Equals(ownerDirectory,StringComparison.OrdinalIgnoreCase) || !Path.GetFileName(directory).StartsWith("Sage-Acceptance-",StringComparison.Ordinal))
@@ -60,6 +60,7 @@ internal static class Program
                 await Until(() => Task.FromResult(!Field<bool>("nativeLocked")));
                 Console.WriteLine("WebView2 runtime " + core.Environment.BrowserVersionString);
                 if(phase=="security") await Security(core);
+                else if(phase=="ai") await LocalAi(core);
                 else if(phase=="monitors") await Monitors();
                 else PositionAndKeyboard();
                 result=0;
@@ -138,13 +139,96 @@ internal static class Program
         }
     }
 
+    private static async Task LocalAi(CoreWebView2 core)
+    {
+        void Resources(string stage)
+        {
+            var desktop=System.Diagnostics.Process.GetCurrentProcess();
+            var children=core.Environment.GetProcessInfos().Select(p=>
+            {
+                try{var process=System.Diagnostics.Process.GetProcessById(p.ProcessId);return new{kind=p.Kind.ToString(),workingSet=process.WorkingSet64,privateBytes=process.PrivateMemorySize64};}
+                catch(ArgumentException){return new{kind=p.Kind.ToString(),workingSet=0L,privateBytes=0L};}
+            }).ToArray();
+            File.WriteAllText(Path.Combine(directory,"ai-"+stage+"-resources.json"),JsonSerializer.Serialize(new{stage,desktopWorkingSet=desktop.WorkingSet64,desktopPrivate=desktop.PrivateMemorySize64,webview=children},new JsonSerializerOptions{WriteIndented=true}));
+        }
+        Resources("idle");
+        var password=Environment.GetEnvironmentVariable("Sage__OwnerPassword") ?? throw new InvalidOperationException("Ephemeral credential required");
+        await core.ExecuteScriptAsync("window.__aiPost=async(path,body)=>{const c=await(await fetch('/api/auth/csrf')).json();return fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':c.token},body:JSON.stringify(body)});};window.__aiPost('/api/auth/login',{userName:'owner',password:"+JsonSerializer.Serialize(password)+"}).then(r=>window.__aiLogin=r.status);");
+        await Until(async()=>await core.ExecuteScriptAsync("window.__aiLogin") == "200");
+        await core.ExecuteScriptAsync("window.__aiRun=async(prompt,mode='general',cancel=false)=>{window.__aiText='';window.__aiDone=false;window.__aiError=null;const id=crypto.randomUUID();try{const r=await window.__aiPost('/api/stream',{requestId:id,prompt,mode,scope:mode==='knowledge'?'synthetic-m1b-v1':''});const reader=r.body.getReader();const decoder=new TextDecoder();let stopped=false;while(true){const {done,value}=await reader.read();if(done)break;window.__aiText+=decoder.decode(value,{stream:true});if(cancel&&!stopped&&window.__aiText.includes('event: delta')){stopped=true;await window.__aiPost('/api/stream/'+id+'/cancel',{});}}}catch(e){window.__aiError=String(e);}finally{window.__aiDone=true;}};");
+        async Task Finish()
+        {
+            for(var i=0;i<1400;i++){if(await core.ExecuteScriptAsync("window.__aiDone") == "true")return;await Task.Delay(100);}
+            throw new TimeoutException("Actual AI desktop probe timed out");
+        }
+        await core.ExecuteScriptAsync("window.__aiRun('My fictional project is named Luntian. Remember its name. Reply briefly.');");
+        await Until(async()=>await core.ExecuteScriptAsync("window.__aiText.includes('event: accepted')") == "true");
+        foreach(var mode in new[]{Presentation.Full,Presentation.Widget,Presentation.Hidden,Presentation.Mini})
+        {Call("ShowMode",mode);await Task.Delay(100);Check(ReferenceEquals(core,Field<WebView2>("web").CoreWebView2),"same production WebView2 during actual inference: "+mode);}
+        await Finish();
+        Resources("after-generation");
+        Check(await core.ExecuteScriptAsync("window.__aiText.includes('event: completed') && window.__aiText.includes('\"simulated\":false')") == "true","real provider completes across native presentation changes");
+        await core.ExecuteScriptAsync("window.__aiRun('What name did I give my fictional project? Reply with its name only.');");await Finish();
+        Check(await core.ExecuteScriptAsync("window.__aiText.split('\\n').filter(l=>l.startsWith('data: ')).map(l=>JSON.parse(l.slice(6)).text||'').join('').includes('Luntian') && window.__aiText.includes('event: completed')") == "true","actual multi-turn context survives presentation changes");
+        await core.ExecuteScriptAsync("window.__aiRun('How many seats are in the Birch workshop?','knowledge');");await Finish();
+        Check(await core.ExecuteScriptAsync("window.__aiText.includes('event: completed') && window.__aiText.includes('\"chunkId\":\"D01-C01\"')") == "true","actual Knowledge stream has server-validated evidence");
+        await core.ExecuteScriptAsync("window.__aiRun('Explain binary search in detail.','general',true);");await Finish();
+        Check(await core.ExecuteScriptAsync("window.__aiText.includes('event: cancelled')") == "true","actual WebView2 stream cancellation acknowledged");
+        await (Task)Call("LockAsync")!;
+        await core.ExecuteScriptAsync("fetch('/api/auth/session').then(r=>window.__aiSession=r.status);");
+        await Until(async()=>await core.ExecuteScriptAsync("window.__aiSession") == "401");
+        Check(true,"native privacy lock revokes real inference session");
+        Resources("locked");
+        File.WriteAllText(Path.Combine(directory,"ai-evidence-limit.txt"),"Actual isolated production WPF/WebView2 transport, native presentation, inference and lock probe. Synthetic test requests executed in trusted document; not a physical keyboard/mouse assessment or full React composer usability test.");
+    }
+
     private static async Task Security(CoreWebView2 core)
     {
         Call("ShowMode",Presentation.Mini);
+        // Capture only the isolated signed-out surface, before any credential is entered.
+        foreach(var mode in new[]{Presentation.Mini, Presentation.Full})
+        {
+            Call("ShowMode", mode);
+            await Task.Delay(400);
+            await using var image = File.Create(Path.Combine(directory, $"signed-out-{mode}.png"));
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, image);
+        }
+        Call("ShowMode",Presentation.Mini);
         var password=Environment.GetEnvironmentVariable("Sage__OwnerPassword") ?? throw new InvalidOperationException("Ephemeral API test credential required");
-        var login="(async()=>{const c=await(await fetch('/api/auth/csrf')).json();const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-TOKEN':c.token},body:JSON.stringify({userName:'owner',password:"+JsonSerializer.Serialize(password)+"})});window.__probeLogin=r.status;})();";
-        await core.ExecuteScriptAsync(login);
-        await Until(async()=>await core.ExecuteScriptAsync("window.__probeLogin") == "200");
+        await core.ExecuteScriptAsync("const input=document.querySelector('#password');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,"+JsonSerializer.Serialize(password)+");input.dispatchEvent(new Event('input',{bubbles:true}));input.form.requestSubmit();");
+        await Until(async()=>await core.ExecuteScriptAsync("!!document.querySelector('#draft')")=="true");
+        await Until(async()=>await core.ExecuteScriptAsync("!!document.querySelector('.history button')")=="true");
+        await Task.Delay(350);
+        CaptureOwned("empty");
+        var turnWatch=System.Diagnostics.Stopwatch.StartNew();
+        await core.ExecuteScriptAsync("const draft=document.querySelector('#draft');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(draft,'List two short tips for organizing a desk.');draft.dispatchEvent(new Event('input',{bubbles:true}));draft.form.requestSubmit();");
+        await Until(async()=>await core.ExecuteScriptAsync("!!document.querySelector('[data-state=running]')")=="true");
+        foreach(var mode in new[]{Presentation.Full,Presentation.Widget,Presentation.Hidden,Presentation.Mini})Call("ShowMode",mode);
+        await Until(async()=>await core.ExecuteScriptAsync("!!document.querySelector('[data-state=completed]')")=="true");
+        Console.WriteLine($"Observed completion in {turnWatch.ElapsedMilliseconds} ms");
+        Check(await core.ExecuteScriptAsync("document.querySelectorAll('article').length")== "1","one completed turn after switching all four presentations");
+        await Until(async()=>await core.ExecuteScriptAsync("!!document.querySelector('.history button[aria-current]')")=="true");
+        await core.ExecuteScriptAsync("document.querySelector('.new').click()");
+        await Until(async()=>await core.ExecuteScriptAsync("!document.querySelector('article')")=="true");
+        await core.ExecuteScriptAsync("document.querySelector('.history button').click()");
+        await Until(async()=>await core.ExecuteScriptAsync("document.querySelector('.prompt')?.textContent==='List two short tips for organizing a desk.' && !!document.querySelector('.copy')")=="true");
+        Check(true,"saved turn reopened in WebView2");
+        foreach(var mode in new[]{Presentation.Mini,Presentation.Full}){
+            Call("ShowMode",mode);await Task.Delay(500);
+            CaptureOwned("window-"+mode);
+            await using var preview=File.Create(Path.Combine(directory,$"conversation-{mode}.png"));
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,preview);
+        }
+        await Sample(core,"Full",2500);
+        Call("ShowMode",Presentation.Widget);await Task.Delay(200);
+        await Sample(core,"Widget",8500);
+        var visual=Field<Window>("widget");
+        var pixels=new System.Windows.Media.Imaging.RenderTargetBitmap(56,56,96,96,PixelFormats.Pbgra32);
+        pixels.Render(visual);
+        var png=new System.Windows.Media.Imaging.PngBitmapEncoder();
+        png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(pixels));
+        using(var file=File.Create(Path.Combine(directory,"buddy.png")))png.Save(file);
+        Call("ShowMode",Presentation.Mini);
         var cookies=await core.CookieManager.GetCookiesAsync(BridgeRules.Origin);
         var auth=cookies.Single(c=>c.Name=="__Host-Sage.Spike");
         Check(auth.IsHttpOnly && auth.IsSecure && auth.SameSite==CoreWebView2CookieSameSiteKind.Strict,"actual authenticated cookie is Secure, HttpOnly and Strict");
@@ -197,6 +281,10 @@ internal static class Program
             Check(await core.ExecuteScriptAsync("window.__sageProbeCanary") == "\"synthetic-conversation-canary\"","trusted synthetic conversation canary remains in trusted document");
         }
         finally { attacker.Dispose(); window.Close(); }
+        await (Task)Call("LockAsync")!;
+        Check(await core.ExecuteScriptAsync("!!document.querySelector('#password') && !document.querySelector('article,aside,#draft') && window.sageLocked && !JSON.stringify(localStorage).includes('List two short tips for organizing a desk.')")=="true","lock removes transcript, draft and sidebar");
+        await Task.Delay(250);
+        CaptureOwned("locked");
     }
 
     private sealed class ControlledTarget : IDisposable

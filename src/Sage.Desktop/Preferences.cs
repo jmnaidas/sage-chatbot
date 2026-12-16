@@ -29,3 +29,29 @@ internal sealed class Preferences
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* Preferences failure must not crash the app. */ }
     }
 }
+
+internal static class DiagnosticLog
+{
+    internal static bool Rotate(DateTime created,DateTime now,long projected) =>
+        created>now || now-created>=TimeSpan.FromDays(7) || projected>25*1024*1024;
+
+    internal static void Append(string path,string line)
+    {
+        try
+        {
+            var info=new FileInfo(path);
+            var size=System.Text.Encoding.UTF8.GetByteCount(line);
+            if(size>4096)return;
+            if(info.Exists){
+                if((info.Attributes&FileAttributes.ReparsePoint)!=0)return;
+                if(Rotate(info.CreationTimeUtc,DateTime.UtcNow,info.Length+size)){
+                    File.WriteAllText(path,line);
+                    File.SetCreationTimeUtc(path,DateTime.UtcNow);
+                    return;
+                }
+            }
+            File.AppendAllText(path,line);
+        }
+        catch(Exception error) when(error is UnauthorizedAccessException or IOException){ }
+    }
+}

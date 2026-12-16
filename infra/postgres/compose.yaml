@@ -1,0 +1,51 @@
+x-image: &base
+  image: postgres@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+  pull_policy: never
+  labels: &identity
+    sage.installation: "${SAGE_ID:?}"
+
+services:
+  postgres:
+    <<: *base
+    networks: [private]
+    volumes:
+      - data:/var/lib/postgresql/data
+    command: [postgres, -c, ssl=on, -c, ssl_cert_file=server.crt, -c, ssl_key_file=server.key, -c, log_min_error_statement=panic, -c, log_parameter_max_length_on_error=0]
+
+  # Fixed TCP destination. TLS ends only in PostgreSQL. No credentials or data volume.
+  publisher:
+    <<: *base
+    networks: [private, ingress]
+    ports:
+      - "127.0.0.1:${SAGE_PORT:?}:5432"
+    read_only: true
+    tmpfs: [/var/lib/postgresql/data]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, SETUID, SETGID]
+    pids_limit: 64
+    sysctls:
+      net.ipv4.ip_forward: "0"
+      net.ipv6.conf.all.disable_ipv6: "1"
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        ip route del default
+        if ip route | grep -q "^default "; then exit 1; fi
+        exec gosu nobody nc -lk -p 5432 -e nc postgres 5432
+networks:
+  private:
+    name: ${COMPOSE_PROJECT_NAME}-net
+    internal: true
+    labels: *identity
+  ingress:
+    name: ${COMPOSE_PROJECT_NAME}-ingress
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    labels: *identity
+volumes:
+  data:
+    name: ${COMPOSE_PROJECT_NAME}-data
+    labels: *identity
