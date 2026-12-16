@@ -1,4 +1,4 @@
-param([ValidateSet('all','security','monitors')][string]$RunPhase = 'all')
+param([ValidateSet('all','security','monitors','ai')][string]$RunPhase = 'all',[Parameter(Mandatory)][ValidatePattern('^test[a-f0-9]{12}$')][string]$Target)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 if (Get-Process Sage.Desktop -ErrorAction SilentlyContinue) { throw 'Exit the owner desktop before this isolated probe.' }
@@ -8,10 +8,14 @@ $api = Join-Path $projectRoot 'src\Sage.Api\bin\Debug\net10.0\Sage.Api.dll'
 if (!(Test-Path $probe) -or !(Test-Path $api)) { throw 'Build the acceptance project, API and frontend first.' }
 $runDirectory = Join-Path $projectRoot ('.local\Sage-Acceptance-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $runDirectory | Out-Null
-$env:Sage__OwnerPassword = 'Sage!' + [Guid]::NewGuid().ToString('N') + '9aA'
+. "$PSScriptRoot/db-common.ps1"
+Initialize-Target $Target
+Assert-Deployment
+if(!$running -or !$publishing){throw 'Start the disposable deployment first'}
 $apiProcess = $null
 try {
-    $apiProcess = Start-Process (Get-Command dotnet).Source -ArgumentList ('"' + $api + '"') -WorkingDirectory (Join-Path $projectRoot 'src\Sage.Api') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runDirectory 'api.log') -RedirectStandardError (Join-Path $runDirectory 'api.error.log')
+    $apiProcess = Start-Process (Get-Command dotnet).Source -ArgumentList ('"' + $api + '" --fixture ' + $Target) -WorkingDirectory (Join-Path $projectRoot 'src\Sage.Api') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runDirectory 'api.log') -RedirectStandardError (Join-Path $runDirectory 'api.error.log')
+    $env:Sage__OwnerPassword=Read-Login synthetic
     $ready = $false
     for ($attempt=0; $attempt -lt 30; $attempt++) {
         try { if ((Invoke-WebRequest 'https://localhost:7243/api/health' -TimeoutSec 2).StatusCode -eq 200) { $ready=$true; break } }

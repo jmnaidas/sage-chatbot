@@ -18,12 +18,12 @@ internal sealed class SingleInstance : IDisposable
         mutex = new Mutex(false, "Local\\" + name);
         try { IsPrimary = mutex.WaitOne(0); } catch (AbandonedMutexException) { IsPrimary = true; }
     }
-    internal async Task SignalAsync()
+    internal async Task SignalAsync(byte command = 1)
     {
-        try { using var pipe = new NamedPipeClientStream(".", name, PipeDirection.Out, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly); await pipe.ConnectAsync(2000); await pipe.WriteAsync(new byte[] { 1 }); }
+        try { using var pipe = new NamedPipeClientStream(".", name, PipeDirection.Out, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly); await pipe.ConnectAsync(2000); await pipe.WriteAsync(new byte[] { command }); }
         catch (Exception e) when (e is IOException or TimeoutException) { }
     }
-    internal async Task ListenAsync(Action restore)
+    internal async Task ListenAsync(Action restore, Action exitLocked)
     {
         while (!stop.IsCancellationRequested)
         {
@@ -34,6 +34,7 @@ internal sealed class SingleInstance : IDisposable
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop.Token); timeout.CancelAfter(2000);
                 var b = new byte[2]; var count = await pipe.ReadAsync(b, timeout.Token);
                 if (count == 1 && b[0] == 1) restore();
+                if (count == 1 && b[0] == 2) exitLocked();
             }
             catch (OperationCanceledException) { }
             catch (IOException) { }

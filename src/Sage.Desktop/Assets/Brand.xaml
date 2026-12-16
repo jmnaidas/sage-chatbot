@@ -1,32 +1,41 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Original M1A vector placeholders. No external artwork or runtime assets. -->
+  <!-- Original Sage vectors. No external artwork or runtime assets. -->
   <DrawingImage x:Key="SageBuddy">
     <DrawingImage.Drawing><DrawingGroup>
       <GeometryDrawing Brush="#00000000" Geometry="M0,0 H64 V64 H0 Z"/>
-      <GeometryDrawing Brush="#16483E" Geometry="M32,57 A25,5 0 1 0 31.99,57"><GeometryDrawing.Pen><Pen Brush="#20B39A" Thickness="1.4"/></GeometryDrawing.Pen></GeometryDrawing>
-      <GeometryDrawing Brush="#F5F5EF" Geometry="M10,29 Q10,19 20,19 H44 Q54,19 54,29 V43 Q54,53 43,55 H21 Q10,53 10,43 Z"><GeometryDrawing.Pen><Pen Brush="#FFF5D6" Thickness="1.5"/></GeometryDrawing.Pen></GeometryDrawing>
-      <GeometryDrawing Brush="#0D2421" Geometry="M15,30 Q15,24 22,24 H42 Q49,24 49,30 V40 Q49,47 42,47 H22 Q15,47 15,40 Z"/>
-      <GeometryDrawing Brush="#8DF5D1" Geometry="M22,32 Q25,29 28,32 V37 Q25,40 22,37 Z M36,32 Q39,29 42,32 V37 Q39,40 36,37 Z"/>
-      <GeometryDrawing Brush="#20B39A" Geometry="M32,3 L38,12 32,22 26,12 Z M19,11 L25,16 23,22 17,18 Z M45,11 L47,18 41,22 39,16 Z"/>
-      <GeometryDrawing Brush="#8DF5D1" Geometry="M32,3 L32,22 26,12 Z M19,11 L23,22 17,18 Z"/>
-      <GeometryDrawing Brush="#FFF5D6" Geometry="M27,50 Q32,53 37,50 L35,55 H29 Z"/>
+      <GeometryDrawing Brush="#20B39A" Geometry="M4,51 A28,7 0 1 0 60,51 A28,7 0 1 0 4,51 M6,51 A26,5 0 1 0 58,51 A26,5 0 1 0 6,51"/>
+      <GeometryDrawing Brush="#16483E" Geometry="M16,15 L28,18 34,11 49,6 46,17 41,21 54,27 55,40 Q55,54 32,54 Q9,54 9,40 L9,28 21,21 Z"/>
+      <GeometryDrawing Brush="#20B39A" Geometry="M31,20 L35,8 48,3 46,15 36,21 Z M31,21 L21,19 15,7 27,10 Z"/>
+      <GeometryDrawing Brush="#8DF5D1" Geometry="M31,20 L35,8 48,3 Z M31,21 L15,7 27,10 Z"/>
+      <GeometryDrawing Brush="#16483E" Geometry="M31,20 L48,3 39,17 Z M31,21 L15,7 24,18 Z"/>
+      <GeometryDrawing Brush="#FFF5D6" Geometry="M11,31 Q11,18 32,18 Q53,18 53,31 V39 Q53,51 32,52 Q11,51 11,39 Z"/>
+      <GeometryDrawing Brush="#F5F5EF" Geometry="M12,31 Q12,19 32,19 Q51,19 51,31 V38 Q47,47 32,47 Q12,47 12,38 Z"/>
+      <GeometryDrawing Brush="#0D2421" Geometry="M15,32 Q15,23 32,23 Q49,23 49,32 V36 Q49,45 32,45 Q15,45 15,36 Z"/>
+      <GeometryDrawing Brush="#8DF5D1" Geometry="M21,31 A2.5,2.5 0 0 1 26,31 V35 A2.5,2.5 0 0 1 21,35 Z M38,31 A2.5,2.5 0 0 1 43,31 V35 A2.5,2.5 0 0 1 38,35 Z"/>
+      <GeometryDrawing Brush="#8DF5D1" Geometry="M28,36 Q32,39 36,36 Q32,43 28,36 Z"/>
+      <GeometryDrawing Brush="#FFF5D6" Geometry="M49,51 L51,55 55,56 51,57 49,61 48,57 44,56 48,55 Z"/>
     </DrawingGroup></DrawingImage.Drawing>
   </DrawingImage>
   <DrawingImage x:Key="ChatEmblem"><DrawingImage.Drawing><DrawingGroup>
-    <GeometryDrawing Brush="#16483E" Geometry="M9,3 H27 Q33,3 33,9 V23 Q33,29 27,29 H16 L8,34 V28 Q3,27 3,22 V9 Q3,3 9,3 Z"/>
-    <GeometryDrawing Brush="#20B39A" Geometry="M18,7 L25,16 18,25 11,16 Z"/>
-    <GeometryDrawing Brush="#8DF5D1" Geometry="M18,7 V25 L11,16 Z"/>
+    <GeometryDrawing Brush="#16483E" Geometry="M4,14 Q4,5 14,5 H25 Q54,5 54,26 Q54,50 34,50 H26 L12,59 V49 Q4,46 4,36 Z"/>
+    <GeometryDrawing Brush="#20B39A" Geometry="M28,34 L30,19 45,13 42,28 Z"/>
+    <GeometryDrawing Brush="#8DF5D1" Geometry="M28,34 L30,19 45,13 Z M26,34 L15,29 13,18 23,22 Z M51,0 L54,7 61,9 54,11 51,18 49,11 42,9 49,7 Z"/>
+    <GeometryDrawing Brush="#FFF5D6" Geometry="M20,39 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M28,39 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0 M36,39 a2,2 0 1 0 4,0 a2,2 0 1 0 -4,0"/>
   </DrawingGroup></DrawingImage.Drawing></DrawingImage>
   <Style x:Key="BuddyButton" TargetType="Button">
     <Setter Property="Background" Value="{x:Null}"/><Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
       <Grid x:Name="feedback" Width="56" Height="56" RenderTransformOrigin="0.5,0.5">
         <Ellipse Fill="Transparent" Margin="5,2,5,3"/>
+        <Ellipse x:Name="signal" Stroke="Transparent" StrokeThickness="2" Margin="2" IsHitTestVisible="False"/>
         <Ellipse x:Name="halo" Stroke="#20B39A" StrokeThickness="1" Margin="1" Opacity="0" IsHitTestVisible="False"/>
-        <Image Source="{StaticResource SageBuddy}" IsHitTestVisible="False"/>
+        <Grid x:Name="body" IsHitTestVisible="False">
+          <Image Source="{StaticResource SageBuddy}"/>
+          <Path x:Name="blink" Fill="#0D2421" Visibility="Hidden" Data="M17,24 H24 V33 H17 Z M32,24 H39 V33 H32 Z"/>
+        </Grid>
       </Grid>
       <ControlTemplate.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="halo" Property="Opacity" Value="0.7"/><Setter TargetName="feedback" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="1.04" ScaleY="1.04"/></Setter.Value></Setter></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="halo" Property="Opacity" Value="0.7"/><Setter TargetName="feedback" Property="RenderTransform"><Setter.Value><TransformGroup><ScaleTransform ScaleX="1.04" ScaleY="1.04"/><RotateTransform Angle="-4"/><TranslateTransform Y="-1"/></TransformGroup></Setter.Value></Setter></Trigger>
         <Trigger Property="IsPressed" Value="True"><Setter TargetName="feedback" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX="0.94" ScaleY="0.94"/></Setter.Value></Setter></Trigger>
         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="halo" Property="Opacity" Value="1"/></Trigger>
       </ControlTemplate.Triggers>

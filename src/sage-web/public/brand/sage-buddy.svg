@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"><title>Sage Buddy — original M1A placeholder</title><ellipse cx="32" cy="56" rx="25" ry="5" fill="#16483E" stroke="#20B39A" stroke-width="1.4"/><path d="M10 29Q10 19 20 19H44Q54 19 54 29V43Q54 53 43 55H21Q10 53 10 43Z" fill="#F5F5EF" stroke="#FFF5D6" stroke-width="1.5"/><rect x="15" y="24" width="34" height="23" rx="7" fill="#0D2421"/><path d="M22 32Q25 29 28 32V37Q25 40 22 37ZM36 32Q39 29 42 32V37Q39 40 36 37Z" fill="#8DF5D1"/><path d="M32 3L38 12 32 22 26 12ZM19 11L25 16 23 22 17 18ZM45 11L47 18 41 22 39 16Z" fill="#20B39A"/><path d="M32 3V22L26 12ZM19 11L23 22 17 18Z" fill="#8DF5D1"/><path d="M27 50Q32 53 37 50L35 55H29Z" fill="#FFF5D6"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path fill="#20B39A" d="M4,51 A28,7 0 1 0 60,51 A28,7 0 1 0 4,51 M6,51 A26,5 0 1 0 58,51 A26,5 0 1 0 6,51"/>
+  <path fill="#16483E" d="M16,15 L28,18 34,11 49,6 46,17 41,21 54,27 55,40 Q55,54 32,54 Q9,54 9,40 L9,28 21,21 Z"/>
+  <path fill="#20B39A" d="M31,20 L35,8 48,3 46,15 36,21 Z M31,21 L21,19 15,7 27,10 Z"/>
+  <path fill="#8DF5D1" d="M31,20 L35,8 48,3 Z M31,21 L15,7 27,10 Z"/>
+  <path fill="#16483E" d="M31,20 L48,3 39,17 Z M31,21 L15,7 24,18 Z"/>
+  <path fill="#FFF5D6" d="M11,31 Q11,18 32,18 Q53,18 53,31 V39 Q53,51 32,52 Q11,51 11,39 Z"/>
+  <path fill="#F5F5EF" d="M12,31 Q12,19 32,19 Q51,19 51,31 V38 Q47,47 32,47 Q12,47 12,38 Z"/>
+  <path fill="#0D2421" d="M15,32 Q15,23 32,23 Q49,23 49,32 V36 Q49,45 32,45 Q15,45 15,36 Z"/>
+  <path fill="#8DF5D1" d="M21,31 A2.5,2.5 0 0 1 26,31 V35 A2.5,2.5 0 0 1 21,35 Z M38,31 A2.5,2.5 0 0 1 43,31 V35 A2.5,2.5 0 0 1 38,35 Z"/>
+  <path fill="#8DF5D1" d="M28,36 Q32,39 36,36 Q32,43 28,36 Z"/>
+  <path fill="#FFF5D6" d="M49,51 L51,55 55,56 51,57 49,61 48,57 44,56 48,55 Z"/>
+</svg>

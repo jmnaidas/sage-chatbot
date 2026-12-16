@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/Sage.Infrastructure/Sage.Infrastructure.csproj"/>
+    <EmbeddedResource Include="../../infra/postgres/FoundationV1.sql" LogicalName="FoundationV1.sql" />
+    <EmbeddedResource Include="../../infra/postgres/OwnerV2.sql" LogicalName="OwnerV2.sql" />
+    <EmbeddedResource Include="../../infra/postgres/ConversationV3.sql" LogicalName="ConversationV3.sql" />
+    <EmbeddedResource Include="../../infra/postgres/RecoveryV4.sql" LogicalName="RecoveryV4.sql" />
+    <EmbeddedResource Include="../../infra/postgres/LibraryV5.sql" LogicalName="LibraryV5.sql" />
+  </ItemGroup>
+</Project>

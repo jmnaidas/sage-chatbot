@@ -82,3 +82,23 @@ id_ed25519
 !tests/**/fixtures/*.tmp
 !tests/**/fixtures/*.temp
 !tests/**/fixtures/*.dmp
+
+# Public repository: allow only the reviewed scoring rubric under evaluation.
+# Keep mixed case banks, holdouts, worksheets and reproduction packages local.
+/evaluation/*
+!/evaluation/m1b/
+/evaluation/m1b/*
+!/evaluation/m1b/rubric.md
+/docs/milestones/m1b-autonomous-validation.md
+/docs/milestones/m1b-evaluation-findings.md
+/docs/milestones/m1b-final-feasibility.md
+/docs/milestones/m1b-grounding-correction.md
+/docs/milestones/m1b-paired-comparison.md
+/docs/milestones/m1b-publication.md
+/docs/milestones/m1b-validation.md
+/scripts/evaluate-m1b.mjs
+/scripts/summarize-m1b.mjs
+**/sage-m1b-*-review.zip
+**/human-review-worksheet.json
+**/semantic-review-worksheet.csv
+**/semantic-review-packet.md

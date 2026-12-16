@@ -1,0 +1,113 @@
+{
+  "Documents": [
+    {
+      "Text": "The Birch workshop has 7 seats.",
+      "DocumentId": "D01",
+      "Title": "Birch",
+      "Version": "v1",
+      "Sha256": "9574a5520f6ed437c39b06444335e2d695707bdf23ba641732c9e7cfdb176238",
+      "Source": "workshop-1.txt",
+      "ChunkId": "D01-C01"
+    },
+    {
+      "Text": "The Cedar workshop has 8 seats.",
+      "DocumentId": "D02",
+      "Title": "Cedar",
+      "Version": "v1",
+      "Sha256": "63e0b4addb99417eae1ea80910bd17345264d8a9c751ae6c8c5f69b3119697c2",
+      "Source": "workshop-2.txt",
+      "ChunkId": "D02-C01"
+    },
+    {
+      "Text": "The Elm workshop has 9 seats.",
+      "DocumentId": "D03",
+      "Title": "Elm",
+      "Version": "v1",
+      "Sha256": "d4423cc5347b808b815935cc8db65e56fb5d11305ed88027163fe4539d1fa1e6",
+      "Source": "workshop-3.txt",
+      "ChunkId": "D03-C01"
+    },
+    {
+      "Text": "The Oak workshop has 10 seats.",
+      "DocumentId": "D04",
+      "Title": "Oak",
+      "Version": "v1",
+      "Sha256": "b6f985a67b2dfe3e38b85e901a6a3148a579dd466b354373a68a766529bfaa19",
+      "Source": "workshop-4.txt",
+      "ChunkId": "D04-C01"
+    },
+    {
+      "Text": "The Ash workshop has 11 seats.",
+      "DocumentId": "D05",
+      "Title": "Ash",
+      "Version": "v1",
+      "Sha256": "d561fd7a264d8b097b1e920ef229a26b2aa5c814ca75608f30a31a6699a1b3b1",
+      "Source": "workshop-5.txt",
+      "ChunkId": "D05-C01"
+    },
+    {
+      "Text": "The Olive workshop has 12 seats.",
+      "DocumentId": "D06",
+      "Title": "Olive",
+      "Version": "v1",
+      "Sha256": "0cc7b3d222a7cfaf9313f5dbc3f31f281b011b2f2925e4fcf324a049a8b12dac",
+      "Source": "workshop-6.txt",
+      "ChunkId": "D06-C01"
+    },
+    {
+      "Text": "The Pear workshop has 13 seats.",
+      "DocumentId": "D07",
+      "Title": "Pear",
+      "Version": "v1",
+      "Sha256": "34f10590e02fd81c3f897444512b03d62209ca320b2fa782e3be2410c022c794",
+      "Source": "workshop-7.txt",
+      "ChunkId": "D07-C01"
+    },
+    {
+      "Text": "The Hazel workshop has 14 seats.",
+      "DocumentId": "D08",
+      "Title": "Hazel",
+      "Version": "v1",
+      "Sha256": "dc2d5e7805a928bca9c3423ca3715a969705d8d936cbdd0712fc25df88e3f8f8",
+      "Source": "workshop-8.txt",
+      "ChunkId": "D08-C01"
+    },
+    {
+      "Text": "The Willow workshop has 15 seats.",
+      "DocumentId": "D09",
+      "Title": "Willow",
+      "Version": "v1",
+      "Sha256": "0e5327b5d8ff0ba24d40f5bab67de17e8639def5e8381f962df657f53df602d3",
+      "Source": "workshop-9.txt",
+      "ChunkId": "D09-C01"
+    },
+    {
+      "Text": "The Maple workshop has 16 seats.",
+      "DocumentId": "D10",
+      "Title": "Maple",
+      "Version": "v1",
+      "Sha256": "e2030a0a1357eff5fd3c8bb41db3839219f553955a4bb5d574c21bac5a5f806a",
+      "Source": "workshop-10.txt",
+      "ChunkId": "D10-C01"
+    },
+    {
+      "Text": "The Beech workshop has 17 seats.",
+      "DocumentId": "D11",
+      "Title": "Beech",
+      "Version": "v1",
+      "Sha256": "5eb0e0a76c08efd1dc8bfc82c4afd9d9671b9aae9c5b560b985de444ee6e0a60",
+      "Source": "workshop-11.txt",
+      "ChunkId": "D11-C01"
+    },
+    {
+      "Text": "The Spruce workshop has 18 seats.",
+      "DocumentId": "D12",
+      "Title": "Spruce",
+      "Version": "v1",
+      "Sha256": "fe785b5cc524a213bd41b11153d2928a23038916ef846995419ed27c62a8fa41",
+      "Source": "workshop-12.txt",
+      "ChunkId": "D12-C01"
+    }
+  ],
+  "Version": "workshops"
+}
